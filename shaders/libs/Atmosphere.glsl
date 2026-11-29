@@ -65,9 +65,6 @@ void atmosphereAbsorptionDoubleSideLUT(float height, float angle, out vec3 sunAb
     #ifdef IS_IRIS
         sunAbsorption = textureLod(transmittanceTex, vec2(lutHeight, sunLutAngle), 0.0).rgb;
         moonAbsorption = textureLod(transmittanceTex, vec2(lutHeight, moonLutAngle), 0.0).rgb;
-    #elif defined WEATHER_SKY_LUT
-        sunAbsorption = textureLod(shadowcolor1, vec2(lutHeight, sunLutAngle), 0.0).rgb;
-        moonAbsorption = textureLod(shadowcolor1, vec2(lutHeight, moonLutAngle), 0.0).rgb;
     #else
         sunAbsorption = textureLod(colortex7, vec2(lutHeight, sunLutAngle), 0.0).rgb;
         moonAbsorption = textureLod(colortex7, vec2(lutHeight, moonLutAngle), 0.0).rgb;
@@ -320,6 +317,9 @@ float snowFogAbsorption(float snowDepth) {
 }
 
 vec3 snowFogScattering(vec3 skyColor, float snowDepth, float skyLight) {
+    skyColor =
+        (skyColor * 0.8 + sunColor * 2.0 * SUNLIGHT_BRIGHTNESS * (1.0 - ENVIROMENT_DARKNESS)) *
+        (1.0 - 0.75 * weatherStrength);
     vec3 scattering = (skyLight * skyLight * skyLight) * (1.0 - ENVIROMENT_DARKNESS) * skyColor * (1.0 - exp(-snowDepth * snowAbsorptionBeta));
     return scattering;
 }
