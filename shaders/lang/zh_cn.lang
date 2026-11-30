@@ -221,8 +221,6 @@ option.SUN_SPECULAR_ROUGH=阳光高光粗糙度
 option.GROUND_SUN_GLINT_STRENGTH=地面阳光高光强度
 option.GROUND_SUN_GLINT_SMOOTHNESS=地面阳光高光光滑度
 option.GROUND_SUN_GLINT=地面阳光高光
-value.GROUND_SUN_GLINT.0=关
-value.GROUND_SUN_GLINT.1=开
 # LightColor
 option.LIGHT_BRIGHTNESS=光源亮度
 option.LIGHT_COLOR_R=光源颜色：红
@@ -284,6 +282,7 @@ option.WATER_VL_STRENGTH=水下体积光强度
 option.ASF_DENSITY=大气散射雾密度
 option.ASF_GROUND_EXTRA_DENSITY=大气散射雾地面额外密度
 option.ASF_GE_DENSITY_INREFL=反射中的大气散射雾地面额外密度
+option.CAVE_FOG=洞穴雾
 # RainFog
 option.RF_DENSITY=雨雾密度
 option.RF_DENSITY.comment=雨雾整体的密度. 同时影响天空部分能见度和地面部分能见度

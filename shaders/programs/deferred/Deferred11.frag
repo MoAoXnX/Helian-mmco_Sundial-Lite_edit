@@ -366,7 +366,7 @@ void main() {
                 sunlightSpecular(viewDir, viewShadowDirection, gbufferData.normal, gbufferData.smoothness * 0.995, NdotL, NdotV, f0, f82) *
                 airAbsorption(11.4 * gbufferData.smoothness) * clamp((19.0 + SLSR_TEST1) - gbufferData.smoothness * (20.0 - SLSR_TEST1), 0.0, 1.0);
             vec3 groundSunGlint = vec3(0.0);
-            #if GROUND_SUN_GLINT == 1
+            #ifdef GROUND_SUN_GLINT
                 if (gbufferData.materialID == MAT_GRASS || gbufferData.materialID == MAT_DEFAULT || gbufferData.materialID == MAT_HAND) {
                     groundSunGlint = sunlightSpecular(
                         viewDir, viewShadowDirection, gbufferData.geoNormal,

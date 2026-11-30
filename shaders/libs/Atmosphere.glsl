@@ -253,6 +253,9 @@ float netherAbsorptionBeta = 0.01 * NETHER_FOG_DENSITY + blindnessFactor;
 float endAbsorptionBeta = 0.01 * END_FOG_DENSITY + blindnessFactor;
 
 vec3 solidAtmosphereScattering(vec3 color, vec3 worldDir, vec3 skyColor, float worldDepth, float skyLight) {
+    #ifdef CAVE_FOG
+        skyLight = max(skyLight, 1.0);
+    #endif
     float playerHeight = max(cameraPosition.y + WORLD_BASIC_HEIGHT + earthRadius, 300.0 + earthRadius);
     float LdotV = dot(worldDir, sunDirection);
     float depthFactor = 1.0 - exp2(-worldDepth * 0.001);

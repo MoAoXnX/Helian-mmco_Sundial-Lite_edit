@@ -455,8 +455,8 @@ void main() {
             skyLight = max(clamp(skyLight * (1.0 - exp2(-viewDepth * 0.01 * RAIN_BLOOM_FOG_DENSITY)) + float(screenDepth == 2.0), 0.0, 1.0), eyeBrightnessSmooth.y / 240.0);
             finalColor = mix(max(bloomColor, finalColor), finalColor, exp2(-weatherStrength * weatherStrength * skyLight * RAIN_BLOOM_FOG_DENSITY * 0.03 * viewDepth * exp2(-cameraPosition.y / 2000.0 - WORLD_BASIC_HEIGHT / 2000.0)));
             #ifdef VOLUMETRIC_FOG_BLOOM
-                float sunsetGlow = pow(clamp(1.0 - abs(sunDirection.y), 0.0, 1.0), 20.0);
-                finalColor = mix(max(bloomColor, finalColor), finalColor, exp2(-sunsetGlow * VOLUMETRIC_FOG_BLOOM_STRENGTH * 0.03 * viewDepth));
+                float sunsetBloom = pow(clamp(1.0 - abs(sunDirection.y), 0.0, 1.0), 20.0);
+                finalColor = mix(max(bloomColor, finalColor), finalColor, exp2(-sunsetBloom * VOLUMETRIC_FOG_BLOOM_STRENGTH * 0.03 * viewDepth));
             #endif
         }
     #endif
