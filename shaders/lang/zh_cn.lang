@@ -429,6 +429,7 @@ option.POWER_R=中调：红色
 option.POWER_G=中调：绿色
 option.POWER_B=中调：蓝色
 option.SAT_1=饱和度
+option.AGX_SHADOW_LIFT=AgX暗部抬升
 option.AGX_EV_MIN=AgX最小曝光度
 option.AGX_EV_MAX=AgX最大曝光度
 # GT7
