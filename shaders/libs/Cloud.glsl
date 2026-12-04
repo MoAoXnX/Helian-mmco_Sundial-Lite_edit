@@ -446,9 +446,9 @@ float cloudShadowRealistic(vec3 worldPos, vec3 shadowDir) {
 
 float cloudShadow(vec3 worldPos, vec3 shadowDir) {
     #if CLOUD_TYPE == 1
-        return cloudShadowBlocky(worldPos, shadowDir);
+        return mix(1.0, cloudShadowBlocky(worldPos, shadowDir), CLOUD_SHADOW_STRENGTH);
     #elif CLOUD_TYPE == 2
-        return cloudShadowRealistic(worldPos, shadowDir);
+        return mix(1.0, cloudShadowRealistic(worldPos, shadowDir), CLOUD_SHADOW_STRENGTH);
     #else
         return 1.0;
     #endif
