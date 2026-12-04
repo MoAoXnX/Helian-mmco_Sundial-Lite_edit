@@ -180,6 +180,7 @@ option.SCREEN_SPACE_SHADOW=Screen space shadow
 option.TRANSPARENT_SHADOW=Transparent shadow
 option.WATER_CAUSTIC=Underwater caustic
 option.CLOUD_SHADOW=Cloud shadow
+option.CLOUD_SHADOW_STRENGTH=Cloud shadow strength
 option.LIGHT_LEAKING_FIX=Light leaking fix
 option.LIGHT_LEAKING_FIX.comment=Fix light leaking underground. May cause issues with underwater caustics and large hanging buildings
 option.ambientOcclusionLevel=Vanilla AO
