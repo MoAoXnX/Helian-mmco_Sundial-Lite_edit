@@ -164,6 +164,8 @@ option.LABPBR_TEXTURE_AO.comment=LabPBR的纹理环境光遮蔽，会让纹理�
 
 # Reflection
 option.REFLECTION=反射
+option.TRANSLUCENT_REFLECTION=半透明方块反射
+option.TRANSLUCENT_SUNLIGHT=半透明方块阳光
 option.FULL_REFLECTION=完整反射
 option.FULL_REFLECTION.comment=开启后只要不是完全粗糙的表面都会计算反射. 开启PBR资源包时对性能影响巨大
 option.REFLECTION_FILTER=反射过滤

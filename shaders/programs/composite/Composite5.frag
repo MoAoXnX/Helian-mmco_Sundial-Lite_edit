@@ -135,6 +135,7 @@ void main() {
         reflectionWeight = solidColor.w;
         bool isTargetWater = gbufferData.materialID == MAT_WATER;
         bool isTargetNotParticle = gbufferData.materialID != MAT_PARTICLE;
+        bool isTargetTranslucent = gbufferData.materialID == MAT_TRANSLUCENT;
         vec3 worldNormal = normalize(mat3(gbufferModelViewInverse) * gbufferData.normal);
         float LdotH = clamp(dot(-worldNormal, waterWorldDir), 0.0, 1.0);
         vec3 stainedColor = vec3(0.0);
@@ -238,6 +239,14 @@ void main() {
         solidColor.rgb = mix(rawSolidColor, solidColor.rgb, vec3(solidColor.w)) * stainedColor;
 
         float isTargetParticle = 1.0 - float(isTargetNotParticle);
+        float translucentLight = isTargetParticle;
+        #ifdef TRANSLUCENT_SUNLIGHT
+            translucentLight += float(isTargetTranslucent);
+        #endif
+        float translucentSpecular = 1.0;
+        #ifndef TRANSLUCENT_REFLECTION
+            translucentSpecular -= float(isTargetTranslucent);
+        #endif
         vec3 vanillaLight = vec3(0.0);
         #ifdef SHADOW_AND_SKY
             float skyLightFactor = pow2(1.0 / (0.75 - 0.75 * 0.75 / (1.0 + 0.75) * gbufferData.lightmap.y) - 1.0 / 0.75);
@@ -260,7 +269,7 @@ void main() {
         #else
             vanillaLight += nightVision * NIGHT_VISION_BRIGHTNESS;
         #endif
-        solidColor.rgb += gbufferData.albedo.rgb * gbufferData.albedo.w * (gbufferData.emissive * PBR_BRIGHTNESS * PI + vanillaLight * isTargetParticle);
+        solidColor.rgb += gbufferData.albedo.rgb * gbufferData.albedo.w * (gbufferData.emissive * PBR_BRIGHTNESS * PI + vanillaLight * translucentLight);
         if (heldLightLevel > 0 && isTargetParticle > 0.5) {
             float heldLightDist = length(waterViewPos);
             float heldRangeFade = clamp(1.0 - heldLightDist / HELD_LIGHT_RANGE, 0.0, 1.0);
@@ -268,7 +277,7 @@ void main() {
             solidColor.rgb += commonLightColor * heldIntensity * (gbufferData.albedo.rgb * gbufferData.albedo.w);
         }
         #if defined SHADOW_AND_SKY || defined END_FLASH
-            float NdotL = clamp(dot(worldNormal, shadowDirection) + isTargetParticle, 0.0, 1.0);
+            float NdotL = clamp(dot(worldNormal, shadowDirection) + translucentLight, 0.0, 1.0);
             if (NdotL > 0.0) {
                 vec3 shadow = vec3(1.0);
                 vec3 subsurfaceScattering = vec3(float(gbufferData.porosity > 64.5 / 255.0));
@@ -276,10 +285,10 @@ void main() {
                     waterWorldPos, mat3(gbufferModelViewInverse) * gbufferData.geoNormal, NdotL, gbufferData.smoothness,
                     gbufferData.porosity, gbufferData.lightmap.y, shadow, subsurfaceScattering
                 );
-                shadow *= (1.0 - gbufferData.metalness) * gbufferData.albedo.rgb * gbufferData.albedo.w * isTargetParticle + sunlightSpecular(
+                shadow *= (1.0 - gbufferData.metalness) * gbufferData.albedo.rgb * gbufferData.albedo.w * translucentLight + sunlightSpecular(
                     waterWorldDir, shadowDirection, worldNormal, gbufferData.smoothness * 0.995, NdotL, LdotH, f0, vec3(1.0)
-                ) * airAbsorption(11.4 * gbufferData.smoothness) * clamp((19.0 + SLSR_TEST1) - gbufferData.smoothness * (20.0 - SLSR_TEST1), 0.0, 1.0);
-                shadow += subsurfaceScattering * (1.0 - gbufferData.metalness) * gbufferData.albedo.rgb * gbufferData.albedo.w * isTargetParticle;
+                ) * airAbsorption(11.4 * gbufferData.smoothness) * clamp((19.0 + SLSR_TEST1) - gbufferData.smoothness * (20.0 - SLSR_TEST1), 0.0, 1.0) * translucentSpecular;
+                shadow += subsurfaceScattering * (1.0 - gbufferData.metalness) * gbufferData.albedo.rgb * gbufferData.albedo.w * translucentLight;
                 #ifdef SHADOW_AND_SKY
                     #ifdef CLOUD_SHADOW
                         shadow *= cloudShadow(waterWorldPos, shadowDirection);

@@ -81,6 +81,8 @@
 
 // Screen Space Reflection
     #define REFLECTION
+    #define TRANSLUCENT_REFLECTION
+    // #define TRANSLUCENT_SUNLIGHT
     // #define FULL_REFLECTION
     #define REFLECTION_FILTER 1 // [0 1 2]
 

@@ -373,6 +373,9 @@ void main() {
                 }
             }
 
+            #ifndef TRANSLUCENT_REFLECTION
+                reflectionStrength *= float(gbufferData.materialID != MAT_TRANSLUCENT);
+            #endif
             if (reflectionStrength > 1e-5) {
                 f0 = signI(f0) * mix(abs(f0), gbufferData.albedo.rgb, gbufferData.metalness);
                 reflectionColor = reflection(gbufferData, waterDepth, f0, f82, reflectionStrength);

@@ -154,6 +154,8 @@ option.LABPBR_TEXTURE_AO.comment=Texture AO in LabPBR, will make some pixels bec
 
 # Reflection
 option.REFLECTION=Reflection
+option.TRANSLUCENT_REFLECTION=Translucent reflection
+option.TRANSLUCENT_SUNLIGHT=Translucent sunlight
 option.FULL_REFLECTION=Full reflection
 option.FULL_REFLECTION.comment=When enabled, all surface that is not full rough will calculate reflection. Impacts performance with PBR resourcepacks
 option.REFLECTION_FILTER=Reflection filter
