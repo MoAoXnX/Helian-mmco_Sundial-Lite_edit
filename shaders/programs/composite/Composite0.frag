@@ -26,6 +26,8 @@ in vec2 texcoord;
 #define CLOUD_IN_REFLECTION
 #define SCREEN_SPACE_REFLECTION_STEP 16 // [2 3 4 5 6 7 8 10 12 14 16 20 24 28 32]
 #define SCREEN_SPACE_REFLECTION_REFINEMENTS 5 // [1 2 3 4 5 6 8 10]
+// #define SSR_THICKNESS
+#define SSR_THICKNESS_AMOUNT 48 // [2 3 4 5 6 8 10 12 16 20 24 32 48 64]
 
 #include "/settings/CloudSettings.glsl"
 #include "/settings/GlobalSettings.glsl"
@@ -182,6 +184,9 @@ vec4 reflection(GbufferData gbufferData, float depth, vec3 f0, vec3 f82, float f
         vec2 offset =
             vec2(minimumThichness, minimumThichnessLod) -
             min(vec2(0.001 * originProjScale, 0.01 * originProjScale), vec2(minimumThichness, minimumThichnessLod) * clamp(exp2(-SCREEN_SPACE_REFLECTION_REFINEMENTS + 1.0), 0.0, 1.0));
+        #ifdef SSR_THICKNESS
+            float ssrThickness = float(SSR_THICKNESS_AMOUNT) * max(0.001 * originProjScale, abs(stepSize.z));
+        #endif
         for (int i = 0; i < SCREEN_SPACE_REFLECTION_STEP; i++) {
             float sampleDepth = uintBitsToFloat(textureLod(colortex6, sampleCoord.st, 0.0).x);
             sampleDepth -= float(sampleDepth > 1.0);
@@ -190,6 +195,15 @@ vec4 reflection(GbufferData gbufferData, float depth, vec3 f0, vec3 f82, float f
                 hitCheck = hitCheck || (sampleDepth < 0.0 && sampleCoord.w > -sampleDepth);
             #endif
             if (hitCheck) {
+                #ifdef SSR_THICKNESS
+                    float thicknessBehind = sampleCoord.z - sampleDepth;
+                    if (thicknessBehind > minimumThichness && thicknessBehind < ssrThickness &&
+                        floatBitsToUint(sampleDepth) < 0x3F800000u &&
+                        all(lessThan(floatBitsToUint(sampleCoord.st), floatBitsToUint(screenEdge)))) {
+                        hitSky = false;
+                        break;
+                    }
+                #endif
                 float stepScale = 0.5;
                 vec4 refinementCoord = sampleCoord;
                 for (int j = 0; j < SCREEN_SPACE_REFLECTION_REFINEMENTS; j++) {
