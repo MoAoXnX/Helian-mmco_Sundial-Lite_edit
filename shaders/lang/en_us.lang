@@ -166,6 +166,8 @@ value.REFLECTION_FILTER.2=High
 option.CLOUD_IN_REFLECTION=Cloud in reflection
 option.SCREEN_SPACE_REFLECTION_STEP=Screen space reflection steps
 option.SCREEN_SPACE_REFLECTION_REFINEMENTS=Screen space reflection refinements
+option.SSR_THICKNESS=SSR extra thickness
+option.SSR_THICKNESS_AMOUNT=Extra thickness amount
 
 # Shadow
 option.shadowMapResolution=Shadowmap resolution
@@ -180,6 +182,9 @@ option.SCREEN_SPACE_SHADOW_SAMPLES=Screen space shadow samples
 option.PCSS=Percentage closer soft shadow
 option.SCREEN_SPACE_SHADOW=Screen space shadow
 option.TRANSPARENT_SHADOW=Transparent shadow
+option.ENTITY_SHADOW=Entity shadows
+value.ENTITY_SHADOW.0=Off
+value.ENTITY_SHADOW.1=On
 option.WATER_CAUSTIC=Underwater caustic
 option.CLOUD_SHADOW=Cloud shadow
 option.CLOUD_SHADOW_STRENGTH=Cloud shadow strength
