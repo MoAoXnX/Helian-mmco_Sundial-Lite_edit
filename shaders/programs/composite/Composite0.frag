@@ -27,7 +27,7 @@ in vec2 texcoord;
 #define SCREEN_SPACE_REFLECTION_STEP 16 // [2 3 4 5 6 7 8 10 12 14 16 20 24 28 32]
 #define SCREEN_SPACE_REFLECTION_REFINEMENTS 5 // [1 2 3 4 5 6 8 10]
 // #define SSR_THICKNESS
-#define SSR_THICKNESS_AMOUNT 48 // [2 3 4 5 6 8 10 12 16 20 24 32 48 64]
+#define SSR_THICKNESS_AMOUNT 16 // [2 3 4 5 6 8 10 12 16 20 24 32 48 64]
 
 #include "/settings/CloudSettings.glsl"
 #include "/settings/GlobalSettings.glsl"
