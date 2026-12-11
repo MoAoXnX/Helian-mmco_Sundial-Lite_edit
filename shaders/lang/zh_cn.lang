@@ -177,6 +177,8 @@ option.CLOUD_IN_REFLECTION=反射中渲染云
 option.SCREEN_SPACE_REFLECTION_STEP=屏幕空间反射步进次数
 option.SCREEN_SPACE_REFLECTION_REFINEMENTS=屏幕空间反射精度
 option.SCREEN_SPACE_REFLECTION_REFINEMENTS.comment=通过二分法提高命中点精度的计算次数
+option.SSR_THICKNESS=屏幕空间反射额外厚度
+option.SSR_THICKNESS_AMOUNT=额外厚度强度
 
 # Shadow
 option.shadowMapResolution=阴影分辨率
@@ -192,6 +194,9 @@ option.SCREEN_SPACE_SHADOW_SAMPLES=屏幕空间衔接阴影采样数
 option.PCSS=软阴影
 option.SCREEN_SPACE_SHADOW=屏幕空间衔接阴影
 option.TRANSPARENT_SHADOW=半透明物体阴影
+option.ENTITY_SHADOW=实体阴影
+value.ENTITY_SHADOW.0=关
+value.ENTITY_SHADOW.1=开
 option.WATER_CAUSTIC=水下焦散
 option.CLOUD_SHADOW=云影
 option.CLOUD_SHADOW_STRENGTH=云影强度
