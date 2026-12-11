@@ -32,7 +32,7 @@
             #endif
             // #define ENTITY_VERTEX_TBN
             // Directional light level
-                #define DIRECTIONAL_LIGHT_LEVEL
+                // #define DIRECTIONAL_LIGHT_LEVEL
                 #define DIRECTIONAL_BLOCK_LIGHT_STRENGTH 1.0 // [0.0 0.1 0.15 0.2 0.25 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.25 1.5 1.75 2.0]
                 #define DIRECTIONAL_SKY_LIGHT_STRENGTH 1.0 // [0.0 0.1 0.15 0.2 0.25 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.25 1.5 1.75 2.0]
         // Parallax
@@ -56,6 +56,7 @@
     // #define CLOUD_SHADOW
     #define CLOUD_SHADOW_STRENGTH 0.85 // [0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0]
     #define TRANSPARENT_SHADOW
+    #define ENTITY_SHADOW 1 // [0 1]
     #define WATER_CAUSTIC
     #define LIGHT_LEAKING_FIX
 
