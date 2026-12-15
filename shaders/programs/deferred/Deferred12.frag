@@ -478,7 +478,7 @@ float heldLightScreenSpaceShadow(vec3 viewPos, vec3 geoNormal, vec3 lightPos, ve
         }
     }
 
-    return 1.0 - 0.78 * maxOcc;
+    return 1.0 - HELD_LIGHT_SHADOW_DARKNESS * maxOcc;
 }
 #endif
 
