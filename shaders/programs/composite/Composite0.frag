@@ -183,7 +183,7 @@ vec4 reflection(GbufferData gbufferData, float depth, vec3 f0, vec3 f82, float f
         float minimumThichnessLod = max(0.01 * originProjScale, abs(stepSize.w));
         vec2 offset =
             vec2(minimumThichness, minimumThichnessLod) -
-            min(vec2(0.001 * originProjScale, 0.01 * originProjScale), vec2(minimumThichness, minimumThichnessLod) * clamp(exp2(-SCREEN_SPACE_REFLECTION_REFINEMENTS + 1.0), 0.0, 1.0));
+            max(vec2(0.001 * originProjScale, 0.01 * originProjScale), vec2(minimumThichness, minimumThichnessLod) * clamp(exp2(-SCREEN_SPACE_REFLECTION_REFINEMENTS + 1.0), 0.0, 1.0));
         #ifdef SSR_THICKNESS
             float ssrThickness = float(SSR_THICKNESS_AMOUNT) * max(0.001 * originProjScale, abs(stepSize.z));
         #endif
