@@ -362,6 +362,17 @@ void main() {
             #endif
             float NdotL = clamp(dot(gbufferData.normal, viewShadowDirection), 0.0, 1.0);
             vec3 shadowDiffuse = gbufferData.albedo.rgb * diffuseAbsorption;
+            vec3 directDiffuse = shadowDiffuse;
+            #ifdef SHADOW_AND_SKY
+                // Burley 2012 diffuse grazing retro-reflection, applied to direct sunlight diffuse only.
+                float burleyMask = float(gbufferData.materialID == MAT_DEFAULT) * (1.0 - gbufferData.metalness);
+                if (burleyMask > 0.0) {
+                    float burleyRoughness = pow2(1.0 - gbufferData.smoothness);
+                    float burleyLdotV = clamp(dot(-viewDir, viewShadowDirection), -1.0, 1.0);
+                    float burleyLdotH = sqrt(clamp(burleyLdotV * 0.5 + 0.5, 0.0, 1.0));
+                    directDiffuse *= mix(1.0, burleyDiffuseScatter(NdotL, NdotV, burleyLdotH, burleyRoughness), burleyMask);
+                }
+            #endif
             vec3 shadowSpecular =
                 sunlightSpecular(viewDir, viewShadowDirection, gbufferData.normal, gbufferData.smoothness * 0.995, NdotL, NdotV, f0, f82) *
                 airAbsorption(11.4 * gbufferData.smoothness) * clamp((19.0 + SLSR_TEST1) - gbufferData.smoothness * (20.0 - SLSR_TEST1), 0.0, 1.0);
@@ -386,7 +397,7 @@ void main() {
             #endif
             float sunGlow = 1.0 + SUN_SSS_GLOW * pow(clamp(dot(viewDir, viewShadowDirection), 0.0, 1.0), SUN_SSS_POWER);
             vec3 subsurfaceScattering = vec3(float(gbufferData.porosity > 64.5 / 255.0)) * shadow * shadowDiffuse * sunGlow;
-            shadow *= shadowDiffuse + shadowSpecular + groundSunGlint;
+            shadow *= directDiffuse + shadowSpecular + groundSunGlint;
             #ifdef PCSS
                 percentageCloserSoftShadow(
                     worldPos, worldGeoNormal, NdotL, 1.0 / viewLength, gbufferData.smoothness,
