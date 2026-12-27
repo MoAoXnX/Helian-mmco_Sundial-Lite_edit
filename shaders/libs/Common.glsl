@@ -139,6 +139,16 @@ vec3 diffuseAbsorptionWeight(float NdotV, float smoothness, vec3 f0, vec3 f82) {
     return F;
 }
 
+// Brent Burley. 2012. Physically Based Shading at Disney.
+// In Physically Based Shading in Film and Game Production, ACM SIGGRAPH 2012 Courses.
+// Diffuse grazing retro-reflection factor (lightScatter * viewScatter); NdotL * rPI is supplied by the caller.
+float burleyDiffuseScatter(float NdotL, float NdotV, float LdotH, float roughness) {
+    float f90 = 0.5 + 2.0 * roughness * LdotH * LdotH;
+    float lightScatter = 1.0 + (f90 - 1.0) * pow(1.0 - NdotL, 5.0);
+    float viewScatter = 1.0 + (f90 - 1.0) * pow(1.0 - NdotV, 5.0);
+    return lightScatter * viewScatter;
+}
+
 vec3 hardcodedMetal(float metalness) {
     vec3 F82 = vec3(1.0);
     #ifdef HARDCODED_METAL
