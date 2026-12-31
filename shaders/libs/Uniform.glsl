@@ -113,7 +113,8 @@ const mat2 goldenRotate = mat2(cos(2.39996323), sin(2.39996323), -sin(2.39996323
     float nightBrightness = mix(NIGHT_BRIGHTNESS, NIGHT_VISION_BRIGHTNESS, nightVision);
     const vec3 MOONLIGHT_TINT = vec3(1.0, 1.1, 1.6);
     float nightFactor = 1.0 - clamp(sunDirection.y * 1e+5, 0.0, 1.0);
-    vec3 sunColor = sunlightColor * clamp(nightBrightness + clamp(sunDirection.y * 1e+5, 0.0, 1.0), 0.0, 1.0) * (vec3(1.0) + (MOONLIGHT_TINT - vec3(1.0)) * nightFactor);
+    float moonFade = smoothstep(0.01, 0.2, shadowDirection.y);
+    vec3 sunColor = sunlightColor * clamp(nightBrightness * moonFade + clamp(sunDirection.y * 1e+5, 0.0, 1.0), 0.0, 1.0) * (vec3(1.0) + (MOONLIGHT_TINT - vec3(1.0)) * nightFactor);
 #endif
 
 #if defined IS_IRIS && defined THE_END && MC_VERSION >= 12109
