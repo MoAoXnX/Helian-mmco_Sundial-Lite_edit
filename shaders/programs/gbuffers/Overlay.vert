@@ -29,7 +29,8 @@ void main() {
     #else
         texcoord = gl_MultiTexCoord0.st;
     #endif
-    gl_Position = ftransform();
+    vec3 viewPos = (gl_ModelViewMatrix * gl_Vertex).xyz;
+    gl_Position = gl_ProjectionMatrix * vec4(viewPos, 1.0);
 
     #if SR_ENABLE
         gl_Position.xy = gl_Position.xy * renderScale + (renderScale - 1.0) * gl_Position.w;
