@@ -349,12 +349,24 @@ void main() {
     }
     solidColor.rgb *= vec3(airAbsorption(waterViewDepth));
 
-    #ifdef SHADOW_AND_SKY
+    #if defined SHADOW_AND_SKY || defined THE_END
         #ifdef VOLUMETRIC_LIGHT
+            #ifdef THE_END
+            if (isEyeInWater == 1) {
+            #else
             if (isEyeInWater < 2) {
+            #endif
                 float basicWeight = 1.0;
                 vec3 absorptionBeta = vec3(blindnessFactor + 0.003);
-                float LdotV = dot(waterWorldDir, shadowDirection);
+                #ifdef THE_END
+                    vec3 volumeLightDirection = normalize(vec3(END_SUN_DIRECTION_X, END_SUN_DIRECTION_Y, END_SUN_DIRECTION_Z));
+                    vec3 volumeSunColor = vec3(END_SUN_COLOR_R, END_SUN_COLOR_G, END_SUN_COLOR_B) * 0.6;
+                    mat3 volumeShadowRotation = endShadowRotation();
+                #else
+                    vec3 volumeLightDirection = shadowDirection;
+                    vec3 volumeSunColor = sunColor * (1.0 - 0.75 * weatherStrength) * SUNLIGHT_BRIGHTNESS;
+                #endif
+                float LdotV = dot(waterWorldDir, volumeLightDirection);
                 float volumetricFogScattering = 0.0;
                 float airScattering = VL_STRENGTH;
                 if (isEyeInWater == 1) {
@@ -395,16 +407,20 @@ void main() {
                 basicWeight *= stepLength;
                 absorptionBeta *= stepLength * 1.44269502;
                 vec3 rayAbsorption = exp2(-absorptionBeta * (noise + VL_SAMPLES)) * basicWeight * 0.02;
-                #ifdef LIGHT_LEAKING_FIX
+                #if defined LIGHT_LEAKING_FIX && !defined THE_END
                     rayAbsorption *= pow(clamp(eyeBrightnessSmooth.y / 240.0 + 1e-4 + float(isEyeInWater == 1), 0.0, 1.0), exp(-0.5 * stepLength));
                 #endif
                 if (isEyeInWater == 1) {
                     rayAbsorption *= waterScattering;
                 }
                 vec3 stepAbsorption = exp2(absorptionBeta);
-                vec3 skyScattering =
-                    (skyColorUp + sunColor * 2.0 * SUNLIGHT_BRIGHTNESS * (1.0 - ENVIROMENT_DARKNESS)) *
-                    (1.0 - 0.75 * weatherStrength) * eyeBrightnessSmooth.y / 1000.0;
+                #ifdef THE_END
+                    vec3 skyScattering = vec3(0.0);
+                #else
+                    vec3 skyScattering =
+                        (skyColorUp + sunColor * 2.0 * SUNLIGHT_BRIGHTNESS * (1.0 - ENVIROMENT_DARKNESS)) *
+                        (1.0 - 0.75 * weatherStrength) * eyeBrightnessSmooth.y / 1000.0;
+                #endif
                 stepLength *= -0.01 * 1.44269502 / max(1e-5, basicWeight);
 
                 float fogTransmittance = 1.0;
@@ -415,7 +431,11 @@ void main() {
                             singleLight *= cloudShadow(samplePos, shadowDirection);
                         #endif
                     #endif
-                    vec3 sampleShadowCoord = worldPosToShadowCoord(samplePos);
+                    #ifdef THE_END
+                        vec3 sampleShadowCoord = worldPosToShadowCoord(volumeShadowRotation * samplePos);
+                    #else
+                        vec3 sampleShadowCoord = worldPosToShadowCoord(samplePos);
+                    #endif
                     if (all(lessThan(
                         abs(sampleShadowCoord - vec3(vec2(0.75), 0.5)),
                         vec3(vec2(0.25), 0.5))
@@ -434,7 +454,7 @@ void main() {
                             }
                         #endif
                     }
-                    singleLight *= sunColor * (1.0 - (1.0 - exp2(-RF_DENSITY * 4.0)) * weatherStrength) * SUNLIGHT_BRIGHTNESS;
+                    singleLight *= volumeSunColor;
                     #if defined VOLUMETRIC_FOG && defined SHADOW_AND_SKY
                         float sampleVolumetricFogDensity = volumetricFogDensity(samplePos) * volumetricFogScattering;
                         singleLight *= sampleVolumetricFogDensity * 1.0 * fogMiePhase + airScattering;
@@ -457,6 +477,7 @@ void main() {
             }
         #endif
 
+        #ifdef SHADOW_AND_SKY
         float weatherData = reflectionData.w;
 
         weatherData = weatherData * 2.5 - 1.5;
@@ -467,6 +488,7 @@ void main() {
             float weatherBlendWeight = clamp(weatherData * 1e+10, 0.0, 1.0) * 0.5 + 0.1;
             solidColor.rgb = mix(solidColor.rgb, weatherLight, weatherBlendWeight);
         }
+        #endif
     #endif
 
     texBuffer0 = reflectionData;
