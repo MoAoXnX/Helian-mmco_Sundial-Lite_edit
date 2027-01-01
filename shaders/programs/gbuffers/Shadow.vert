@@ -109,6 +109,7 @@ void main() {
             viewPos.xyz = mat3(shadowModelView) * worldPos + shadowModelView[3].xyz;
         #endif
 
+        vec3 unrotatedWorldPos = worldPos;
         #ifdef THE_END
             mat3 endShadowRotationMatrix = endShadowRotation();
             worldPos = endShadowRotationMatrix * worldPos;
@@ -118,7 +119,7 @@ void main() {
         shadowOffset = vec2(0.0, 0.0);
         bool isWater = mc_Entity.x == 8192 || (mc_Entity.x == 8194 && gl_Color.b - gl_Color.r > 0.1);
         if (isWater) {
-            color.rgb = worldPos;
+            color.rgb = unrotatedWorldPos;
             color.a = 0.98 - pow(1.0 - clamp(abs(dot(shadowModelViewInverse[2].xyz, worldNormal)), 0.0, 1.0), 5.0) * 0.98;
         }
         float isWaterF = float(isWater);
