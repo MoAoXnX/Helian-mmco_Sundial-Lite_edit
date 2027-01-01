@@ -1,7 +1,7 @@
 const int shadowMapResolution = 2048; // [1024 2048 4096 8192 16384]
 const float realShadowMapResolution = shadowMapResolution * MC_SHADOW_QUALITY;
 
-#if defined SHADOW_AND_SKY || defined END_FLASH
+#if defined SHADOW_AND_SKY || defined THE_END
     vec3 worldPosToShadowCoordNoDistort(vec3 worldPos) {
         vec3 shadowCoord = mat3(shadowModelViewProj0, shadowModelViewProj1, shadowModelViewProj2) * worldPos + shadowModelViewProj3;
         shadowCoord.z = shadowCoord.z * 0.1 + 0.5;
@@ -49,8 +49,6 @@ const float realShadowMapResolution = shadowMapResolution * MC_SHADOW_QUALITY;
 
     #ifdef SHADOW_AND_SKY
         float basicSunlight = 8.0 * SUNLIGHT_BRIGHTNESS * (1.0 - sqrt(weatherStrength) * SUNLIGHTINRAIN);
-    #elif defined END_FLASH
-        float basicSunlight = 8.0 * SUNLIGHT_BRIGHTNESS;
     #else
         float basicSunlight = 0.0;
     #endif
@@ -96,7 +94,7 @@ const float realShadowMapResolution = shadowMapResolution * MC_SHADOW_QUALITY;
 
             vec3 waterShadowCoord = shadowCoord - vec3(0.0, 0.5, 0.0);
             float lightFactor = 1.0;
-            #if defined LIGHT_LEAKING_FIX && !defined END_FLASH
+            #if defined LIGHT_LEAKING_FIX && !defined THE_END
                 lightFactor = clamp(skyLight * 10.0 + isEyeInWater, 0.0, 1.0);
             #endif
             vec3 caustic = waterCaustic(waterShadowCoord, worldPos, shadowDirection) * lightFactor;

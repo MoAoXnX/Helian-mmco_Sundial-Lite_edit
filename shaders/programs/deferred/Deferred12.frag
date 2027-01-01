@@ -295,7 +295,6 @@ vec4 screenSpaceVisibiliyBitmask(vec3 originViewPos, vec3 normal, vec2 texcoord,
             float t1 = 0.25 / (cosN + angN * sinN);
             float t01 = (3.0 * cosN + (4.0 * angN + PI) * sinN) * t1;
 
-            // partial slice re-mapping constants
             float w0_remap_mul = 32.0 / (1.0 - w0);
             float w0_remap_add = -w0 * w0_remap_mul + 64.0;
             w0_remap_add += w0_remap_mul * t01;
@@ -344,13 +343,10 @@ vec4 screenSpaceVisibiliyBitmask(vec3 originViewPos, vec3 normal, vec2 texcoord,
 
                     vec2 horAng = ACos(horCos);
 
-                    // shift relative angles from V to N + map to [0,1]
                     vec2 hor01 = clamp((horAng + angN) / PI + 0.5, 0.0, 1.0);
 
-                    // map to slice relative distribution
                     hor01 = SliceRelCDF_Cos(hor01, angN, sinN);
 
-                    // partial slice re-mapping
                     hor01 = hor01 * w0_remap_mul + w0_remap_add;
 
                     uvec2 horInt = (floatBitsToUint(hor01) >> 17) & 0x3Fu;
@@ -433,7 +429,7 @@ float heldLightScreenSpaceShadow(vec3 viewPos, vec3 geoNormal, vec3 lightPos, ve
         if (!isHandSample && abs(sampleDepth) >= 0.999999) {
             continue;
         }
-        // Ignore the hand holding this light source, while keeping the opposite hand as a shadow caster
+
         if (isHandSample && sampleClip.x * lightPos.x > 0.0) {
             continue;
         }
@@ -541,7 +537,6 @@ void main() {
     vec4 currData = vec4(0.0);
     vec4 colorData = texelFetch(colortex3, texel, 0);
     if (abs(gbufferData.depth) < 1.0) {
-        // Merge some vec3s into floats to save registers
         float NdotV = clamp(dot(viewPos, -gbufferData.normal) * inversesqrt(dot(viewPos, viewPos)), 0.0, 1.0);
         #ifndef SKY_LIGHT_GI
             vec3 plantSkyNormal = mat3(gbufferModelViewInverse) * gbufferData.normal;
@@ -577,6 +572,15 @@ void main() {
         const float fadeFactor = VANILLA_BLOCK_LIGHT_FADE;
         vec3 blockLight = pow2(1.0 / (fadeFactor - fadeFactor * fadeFactor / (1.0 + fadeFactor) * gbufferData.lightmap.x) - 1.0 / fadeFactor) * commonLightColor;
         lightColor += blockLight;
+        #ifdef THE_END
+            vec3 endSunNormal = normalize(mat3(gbufferModelViewInverse) * gbufferData.normal);
+            if (gbufferData.materialID == MAT_GRASS) {
+                endSunNormal = vec3(0.0, 1.0, 0.0);
+            }
+            float endTerrainFill = endSunNormal.y * 0.3 + 0.7;
+            vec3 endAmbientColor = vec3(END_FOG_COLOR_R, END_FOG_COLOR_G, END_FOG_COLOR_B) * END_ENVIROMENT_BRIGHTNESS;
+            lightColor += endAmbientColor * endTerrainFill;
+        #endif
         #ifdef SHADOW_AND_SKY
             #ifndef SKY_LIGHT_GI
                 lightColor +=

@@ -46,7 +46,7 @@ const int shadowMapResolution = 2048; // [1024 2048 4096 8192 16384]
 const float realShadowMapResolution = shadowMapResolution * MC_SHADOW_QUALITY;
 
 void main() {
-    #if defined SHADOW_AND_SKY || defined END_FLASH
+    #if defined SHADOW_AND_SKY || defined THE_END
         color = gl_Color;
         worldNormal = normalize(mat3(shadowModelViewInverse) * gl_NormalMatrix * gl_Normal);
         texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).st;
@@ -55,10 +55,8 @@ void main() {
             vec4 viewPos = gl_ModelViewMatrix * vertexPos;
         #elif defined PHYSICS_OCEAN
             #ifdef PHYSICS_OCEAN_V2
-                // transform gl_Vertex (since it is the raw mesh, i.e. not transformed yet)
                 float baseWaveHeight = physics_waveHeight(gl_Vertex.xz, PHYSICS_ITERATIONS_OFFSET, physics_waviness, physics_gameTime);
                 float rippleHeight = physics_rippleVertexHeight(gl_Vertex.xz);
-                // pass this to the fragment shader to fetch the texture there for per fragment normals
                 vec3 physics_localPosition = vec3(gl_Vertex.x, gl_Vertex.y + baseWaveHeight + rippleHeight, gl_Vertex.z);
             #else
                 float physics_localWaviness = texelFetch(physics_waviness, ivec2(gl_Vertex.xz) - physics_textureOffset, 0).r;
@@ -111,6 +109,12 @@ void main() {
             viewPos.xyz = mat3(shadowModelView) * worldPos + shadowModelView[3].xyz;
         #endif
 
+        #ifdef THE_END
+            mat3 endShadowRotationMatrix = endShadowRotation();
+            worldPos = endShadowRotationMatrix * worldPos;
+            worldNormal = endShadowRotationMatrix * worldNormal;
+            viewPos.xyz = mat3(shadowModelView) * worldPos + shadowModelView[3].xyz;
+        #endif
         shadowOffset = vec2(0.0, 0.0);
         bool isWater = mc_Entity.x == 8192 || (mc_Entity.x == 8194 && gl_Color.b - gl_Color.r > 0.1);
         if (isWater) {

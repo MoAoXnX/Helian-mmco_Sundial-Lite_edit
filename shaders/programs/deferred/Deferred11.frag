@@ -45,7 +45,7 @@ const float shadowDistance = 120.0; // [80.0 120.0 160.0 200.0 240.0 280.0 320.0
 #include "/libs/GbufferData.glsl"
 #include "/libs/Shadow.glsl"
 
-#if defined SHADOW_AND_SKY || defined END_FLASH
+#if defined SHADOW_AND_SKY || defined THE_END
     vec3 shadowSpaceSurfaceOffset(vec3 worldOffsetDir) {
         vec3 offset = mat3(shadowModelViewProj0, shadowModelViewProj1, shadowModelViewProj2) * worldOffsetDir;
         offset *= inversesqrt(max(dot(offset.xy, offset.xy), dot(offset, offset) * 0.09)) * 400.0 / shadowDistance / realShadowMapResolution;
@@ -101,7 +101,7 @@ const float shadowDistance = 120.0; // [80.0 120.0 160.0 200.0 240.0 280.0 320.0
 
             vec3 waterShadowCoord = basicShadowCoord - vec3(0.0, 0.5, 0.0);
             float lightFactor = 1.0;
-            #if defined LIGHT_LEAKING_FIX && !defined END_FLASH
+            #if defined LIGHT_LEAKING_FIX && !defined THE_END
                 lightFactor = clamp(skyLight * 10.0 + isEyeInWater, 0.0, 1.0);
             #endif
             vec3 caustic = waterCaustic(waterShadowCoord, worldPos, shadowDirection) * lightFactor;
@@ -174,12 +174,12 @@ const float shadowDistance = 120.0; // [80.0 120.0 160.0 200.0 240.0 280.0 320.0
         }
     }
 
-    float screenSpaceShadow(vec3 viewPos, float NdotL, float viewLength, float porosity, vec2 noise, float handOffset) {
+    float screenSpaceShadow(vec3 viewPos, vec3 viewLightDirection, float NdotL, float viewLength, float porosity, vec2 noise, float handOffset) {
         vec4 originProjPos = vec4(vec3(gbufferProjection[0].x, gbufferProjection[1].y, gbufferProjection[2].z) * viewPos, -viewPos.z);
         originProjPos.z += gbufferProjection[3].z;
         originProjPos.xy += gbufferProjection[2].xy * viewPos.z;
-        vec4 projDirection = vec4(vec3(gbufferProjection[0].x, gbufferProjection[1].y, gbufferProjection[2].z) * viewShadowDirection, -viewShadowDirection.z);
-        projDirection.xy += gbufferProjection[2].xy * viewShadowDirection.z;
+        vec4 projDirection = vec4(vec3(gbufferProjection[0].x, gbufferProjection[1].y, gbufferProjection[2].z) * viewLightDirection, -viewLightDirection.z);
+        projDirection.xy += gbufferProjection[2].xy * viewLightDirection.z;
         #ifdef TAA
             vec2 taaOffsetScaled = taaOffset;
             #if SR_ENABLE
@@ -197,7 +197,7 @@ const float shadowDistance = 120.0; // [80.0 120.0 160.0 200.0 240.0 280.0 320.0
         vec4 targetCoord = vec4(targetProjPos.xyz * targetProjScale + 0.5, 0.0);
 
         #ifdef LOD
-            projDirection.z = viewShadowDirection.z * projLod()[2].z;
+            projDirection.z = viewLightDirection.z * projLod()[2].z;
             float originProjDepthLod = viewPos.z * projLod()[2].z + projLod()[3].z;
             originCoord.w = originProjDepthLod * projScale + 0.5;
             targetCoord.w = (originProjDepthLod + projDirection.z * traceLength) * targetProjScale + 0.5;
@@ -322,7 +322,7 @@ void main() {
         finalColor.rgb += gbufferData.emissive * PBR_BRIGHTNESS * PI;
         finalColor.rgb *= gbufferData.albedo.rgb;
 
-        #if defined SHADOW_AND_SKY || defined END_FLASH
+        #ifdef SHADOW_AND_SKY
             vec3 f0 = vec3(0.04);
             vec3 f82 = vec3(1.0);
             #ifdef LABPBR_F0
@@ -357,9 +357,6 @@ void main() {
             #endif
 
             vec3 shadow = sunColor * basicSunlight;
-            #ifdef END_FLASH
-                shadow = endFlashIntensity * vec3(END_FOG_COLOR_R, END_FOG_COLOR_G, END_FOG_COLOR_B) * basicSunlight;
-            #endif
             float NdotL = clamp(dot(gbufferData.normal, viewShadowDirection), 0.0, 1.0);
             vec3 shadowDiffuse = gbufferData.albedo.rgb * diffuseAbsorption;
             vec3 directDiffuse = shadowDiffuse;
@@ -388,7 +385,7 @@ void main() {
             #endif
             vec2 noise = blueNoiseTemporal(texcoord).xy;
             #ifdef SCREEN_SPACE_SHADOW
-                shadow *= screenSpaceShadow(viewPos, dot(worldGeoNormal, shadowDirection), viewLength, gbufferData.porosity, noise, float(depthWithParallax > 1.0));
+                shadow *= screenSpaceShadow(viewPos, viewShadowDirection, dot(worldGeoNormal, shadowDirection), viewLength, gbufferData.porosity, noise, float(depthWithParallax > 1.0));
             #endif
             #ifdef SHADOW_AND_SKY
                 #ifdef CLOUD_SHADOW
@@ -411,6 +408,70 @@ void main() {
             #endif
             shadow += subsurfaceScattering;
             finalColor.rgb += shadow;
+        #endif
+        #ifdef THE_END
+            vec3 endSunDirectionWorld = normalize(vec3(END_SUN_DIRECTION_X, END_SUN_DIRECTION_Y, END_SUN_DIRECTION_Z));
+            vec3 endSunDirectionView = normalize(mat3(gbufferModelView) * endSunDirectionWorld);
+            vec3 endF0 = vec3(0.04);
+            vec3 endF82 = vec3(1.0);
+            #ifdef LABPBR_F0
+                endF0 = mix(endF0, vec3(gbufferData.metalness), step(0.001, gbufferData.metalness));
+                endF82 = hardcodedMetal(gbufferData.metalness);
+                gbufferData.metalness = step(229.5 / 255.0, gbufferData.metalness);
+            #endif
+            endF0 = mix(endF0, gbufferData.albedo.rgb, gbufferData.metalness);
+            float endViewLength = inversesqrt(dot(viewPos, viewPos));
+            vec3 endViewDir = viewPos * endViewLength;
+            float endNdotV = clamp(dot(endViewDir, -gbufferData.normal), 0.0, 1.0);
+            vec3 endDiffuseAbsorption = (1.0 - gbufferData.metalness) * diffuseAbsorptionWeight(endNdotV, gbufferData.smoothness, endF0, endF82);
+            float endNdotL = clamp(dot(gbufferData.normal, endSunDirectionView), 0.0, 1.0);
+            vec3 endDirectDiffuse = gbufferData.albedo.rgb * endDiffuseAbsorption;
+            float endBurleyMask = float(gbufferData.materialID == MAT_DEFAULT) * (1.0 - gbufferData.metalness);
+            if (endBurleyMask > 0.0) {
+                float endBurleyRoughness = pow2(1.0 - gbufferData.smoothness);
+                float endBurleyLdotV = clamp(dot(-endViewDir, endSunDirectionView), -1.0, 1.0);
+                float endBurleyLdotH = sqrt(clamp(endBurleyLdotV * 0.5 + 0.5, 0.0, 1.0));
+                endDirectDiffuse *= mix(1.0, burleyDiffuseScatter(endNdotL, endNdotV, endBurleyLdotH, endBurleyRoughness), endBurleyMask);
+            }
+            vec3 endDirectSpecular =
+                sunlightSpecular(
+                    endViewDir, endSunDirectionView, gbufferData.normal, gbufferData.smoothness * 0.995,
+                    endNdotL, endNdotV, endF0, endF82
+                ) * airAbsorption(11.4 * gbufferData.smoothness) *
+                clamp((19.0 + SLSR_TEST1) - gbufferData.smoothness * (20.0 - SLSR_TEST1), 0.0, 1.0);
+            vec3 endGroundGlint = vec3(0.0);
+            #ifdef GROUND_SUN_GLINT
+                if (gbufferData.materialID == MAT_GRASS || gbufferData.materialID == MAT_DEFAULT || gbufferData.materialID == MAT_HAND) {
+                    endGroundGlint = sunlightSpecular(
+                        endViewDir, endSunDirectionView, gbufferData.geoNormal,
+                        GROUND_SUN_GLINT_SMOOTHNESS, endNdotL, endNdotV, vec3(0.0), vec3(1.0)
+                    ) * GROUND_SUN_GLINT_STRENGTH;
+                }
+            #endif
+            vec3 endSunLightColor = vec3(END_SUN_COLOR_R, END_SUN_COLOR_G, END_SUN_COLOR_B) * END_SUN_DIFFUSE_STRENGTH;
+            vec3 endShadow = endSunLightColor * (endDirectDiffuse + endDirectSpecular + endGroundGlint);
+            float endSunGlow = 1.0 + SUN_SSS_GLOW * pow(clamp(dot(endViewDir, endSunDirectionView), 0.0, 1.0), SUN_SSS_POWER);
+            vec3 endSubsurfaceScattering = vec3(float(gbufferData.porosity > 64.5 / 255.0)) * endSunLightColor * endDirectDiffuse * endSunGlow;
+            vec2 endNoise = blueNoiseTemporal(texcoord).xy;
+            #ifdef SCREEN_SPACE_SHADOW
+                endShadow *= screenSpaceShadow(viewPos, endSunDirectionView, endNdotL, endViewLength, gbufferData.porosity, endNoise, float(depthWithParallax > 1.0));
+            #endif
+            mat3 endShadowRotationMatrix = endShadowRotation();
+            vec3 endShadowWorldPos = endShadowRotationMatrix * worldPos;
+            vec3 endShadowWorldGeoNormal = endShadowRotationMatrix * worldGeoNormal;
+            #ifdef PCSS
+                percentageCloserSoftShadow(
+                    endShadowWorldPos, endShadowWorldGeoNormal, endNdotL, 1.0 / endViewLength, gbufferData.smoothness,
+                    gbufferData.porosity, 1.0, endNoise, endShadow, endSubsurfaceScattering
+                );
+            #else
+                singleSampleShadow(
+                    endShadowWorldPos, endShadowWorldGeoNormal, endNdotL, gbufferData.smoothness, gbufferData.porosity,
+                    1.0, endShadow, endSubsurfaceScattering
+                );
+            #endif
+            endShadow += endSubsurfaceScattering;
+            finalColor.rgb += endShadow;
         #endif
     }
     else {

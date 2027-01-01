@@ -42,6 +42,9 @@ in vec2 texcoord;
 #include "/libs/Common.glsl"
 #include "/libs/Atmosphere.glsl"
 #include "/libs/Cloud.glsl"
+#ifdef THE_END
+    #include "/libs/EndSky.glsl"
+#endif
 #include "/libs/GbufferData.glsl"
 
 #include "/libs/Galaxy.glsl"
@@ -263,7 +266,16 @@ vec4 reflection(GbufferData gbufferData, float depth, vec3 f0, vec3 f82, float f
         }
         else {
             reflectionColor.rgb = vec3(0.0);
-            #ifdef SHADOW_AND_SKY
+            #ifdef THE_END
+                vec3 endAtmosphere;
+                vec3 endStarTransmittance;
+                vec3 endSky = endPlanetSkyRadiance(rayDir, endAtmosphere, endStarTransmittance);
+                endSky += endStars(rayDir) * endStarTransmittance;
+                float endMirrorWeight = clamp(gbufferData.smoothness * 20.0 - 18.0, 0.0, 1.0);
+                endSky += endSunDisc(rayDir, 1000.0 * endMirrorWeight) * endStarTransmittance;
+                endSky += endSunColor() * (endSunHalo(rayDir) * 0.35 * endMirrorWeight * endStarTransmittance);
+                reflectionColor.rgb = endSky;
+            #elif defined SHADOW_AND_SKY
                 reflectionColor.rgb = renderSun(rayDir, sunDirection, vec3(300.0)) * clamp(gbufferData.smoothness * 20.0 - 18.0, 0.0, 1.0);
                 vec3 worldPos = viewToWorldPos(viewPos);
                 vec4 intersectionData = planetIntersectionData(worldPos, rayDir);
@@ -304,20 +316,9 @@ vec4 reflection(GbufferData gbufferData, float depth, vec3 f0, vec3 f82, float f
             reflectionColor.w = 114514.0;
         }
         if (isEyeInWater == 0) {
-            #ifdef THE_END
-                reflectionColor.rgb = endFogTotal(reflectionColor.rgb, reflectionColor.w);
-                if (hitSky) {
-                    reflectionColor.rgb += endStars(rayDir) * exp2(50.0 * (gbufferData.smoothness - 1.0));
-                }
-                #ifdef END_FLASH
-                    reflectionColor.rgb +=
-                        SUNLIGHT_BRIGHTNESS * endFlashIntensity * PI * vec3(END_FOG_COLOR_R, END_FOG_COLOR_G, END_FOG_COLOR_B) * miePhase(dot(rayDir, shadowDirection), 0.6, 0.36) *
-                        (1.0 - exp(-reflectionColor.w * (blindnessFactor + 0.003))) * 0.003 / (blindnessFactor + 0.003);
-                    reflectionColor.rgb += endFlashDisc(rayDir, shadowDirection, vec3(300.0)) * float(hitSky) * clamp(gbufferData.smoothness * 20.0 - 18.0, 0.0, 1.0);
-                #endif
-            #elif defined NETHER
+            #if defined NETHER
                 reflectionColor.rgb = netherFogTotal(reflectionColor.rgb, reflectionColor.w);
-            #else
+            #elif !defined THE_END
                 #if defined ATMOSPHERE_SCATTERING_FOG && defined SHADOW_AND_SKY
                     float atmosphereLength = mix(reflectionColor.w * (ASF_GE_DENSITY_INREFL + RF_GROUND_EXTRA_DENSITY * 3.0 * weatherStrength), 1600.0, float(hitSky));
                     reflectionColor.rgb = solidAtmosphereScattering(reflectionColor.rgb, rayDir, skyColorUp, atmosphereLength, gbufferData.lightmap.y);
@@ -367,7 +368,6 @@ void main() {
             #endif
             float reflectionStrength = 1.0;
             if (waterDepth < solidDepth) {
-                // Negative F0 marks ray shoot from water to air
                 if (gbufferData.materialID == MAT_WATER) {
                     f0 = vec3(0.02 - 0.04 * float(isEyeInWater == 1));
                 }

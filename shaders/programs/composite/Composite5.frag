@@ -70,10 +70,6 @@ in vec2 texcoord;
 #include "/libs/GbufferData.glsl"
 #include "/libs/Shadow.glsl"
 
-#ifdef THE_END
-    #include "/libs/Galaxy.glsl"
-#endif
-
 float volumetricFogDensity(vec3 position) {
     position += cameraPosition;
     float heightClamp = pow2(2.0 / VOLUMETRIC_FOG_THICKNESS * position.y - 2.0 * VOLUMETRIC_FOG_CENTER_HEIGHT / VOLUMETRIC_FOG_THICKNESS);
@@ -209,12 +205,8 @@ void main() {
             #ifdef NETHER
                 solidColor.rgb = netherFogTotal(solidColor.rgb, waterDistance);
             #elif defined THE_END
-                solidColor.rgb = endFogTotal(solidColor.rgb, waterDistance);
-                if (solidDepth > 0.999999) {
-                    solidColor.rgb += endStars(worldDir);
-                    #ifdef END_FLASH
-                        solidColor.rgb += endFlashDisc(worldDir, shadowDirection, vec3(300.0));
-                    #endif
+                if (solidDepth < 0.999999) {
+                    solidColor.rgb = endFogTotal(solidColor.rgb, waterDistance);
                 }
             #else
                 #if defined ATMOSPHERE_SCATTERING_FOG && defined SHADOW_AND_SKY
@@ -276,7 +268,7 @@ void main() {
             float heldIntensity = heldLightLevel / 15.0 * heldRangeFade * heldRangeFade;
             solidColor.rgb += commonLightColor * heldIntensity * (gbufferData.albedo.rgb * gbufferData.albedo.w);
         }
-        #if defined SHADOW_AND_SKY || defined END_FLASH
+        #ifdef SHADOW_AND_SKY
             float NdotL = clamp(dot(worldNormal, shadowDirection) + translucentLight, 0.0, 1.0);
             if (NdotL > 0.0) {
                 vec3 shadow = vec3(1.0);
@@ -289,17 +281,31 @@ void main() {
                     waterWorldDir, shadowDirection, worldNormal, gbufferData.smoothness * 0.995, NdotL, LdotH, f0, vec3(1.0)
                 ) * airAbsorption(11.4 * gbufferData.smoothness) * clamp((19.0 + SLSR_TEST1) - gbufferData.smoothness * (20.0 - SLSR_TEST1), 0.0, 1.0) * translucentSpecular;
                 shadow += subsurfaceScattering * (1.0 - gbufferData.metalness) * gbufferData.albedo.rgb * gbufferData.albedo.w * translucentLight;
-                #ifdef SHADOW_AND_SKY
-                    #ifdef CLOUD_SHADOW
-                        shadow *= cloudShadow(waterWorldPos, shadowDirection);
-                    #endif
-                    shadow *= sunColor;
-                #elif defined END_FLASH
-                    shadow *= endFlashIntensity * vec3(END_FOG_COLOR_R, END_FOG_COLOR_G, END_FOG_COLOR_B);
-                #else
-                    shadow = vec3(0.0);
+                #ifdef CLOUD_SHADOW
+                    shadow *= cloudShadow(waterWorldPos, shadowDirection);
                 #endif
+                shadow *= sunColor;
                 solidColor.rgb += shadow * basicSunlight;
+            }
+        #elif defined THE_END
+            vec3 endSunDirectionWorld = normalize(vec3(END_SUN_DIRECTION_X, END_SUN_DIRECTION_Y, END_SUN_DIRECTION_Z));
+            float endNdotL = clamp(dot(worldNormal, endSunDirectionWorld) + translucentLight, 0.0, 1.0);
+            if (endNdotL > 0.0) {
+                vec3 endShadow = vec3(1.0);
+                vec3 endSubsurfaceScattering = vec3(float(gbufferData.porosity > 64.5 / 255.0));
+                mat3 endShadowRotationMatrix = endShadowRotation();
+                singleSampleShadow(
+                    endShadowRotationMatrix * waterWorldPos,
+                    endShadowRotationMatrix * mat3(gbufferModelViewInverse) * gbufferData.geoNormal,
+                    endNdotL, gbufferData.smoothness, gbufferData.porosity, 1.0,
+                    endShadow, endSubsurfaceScattering
+                );
+                endShadow *= (1.0 - gbufferData.metalness) * gbufferData.albedo.rgb * gbufferData.albedo.w * translucentLight + sunlightSpecular(
+                    waterWorldDir, endSunDirectionWorld, worldNormal, gbufferData.smoothness * 0.995, endNdotL, LdotH, f0, vec3(1.0)
+                ) * airAbsorption(11.4 * gbufferData.smoothness) * clamp((19.0 + SLSR_TEST1) - gbufferData.smoothness * (20.0 - SLSR_TEST1), 0.0, 1.0) * translucentSpecular;
+                endShadow += endSubsurfaceScattering * (1.0 - gbufferData.metalness) * gbufferData.albedo.rgb * gbufferData.albedo.w * translucentLight;
+                endShadow *= vec3(END_SUN_COLOR_R, END_SUN_COLOR_G, END_SUN_COLOR_B) * END_SUN_DIFFUSE_STRENGTH;
+                solidColor.rgb += endShadow;
             }
         #endif
     }
@@ -315,13 +321,8 @@ void main() {
             solidColor.rgb *= vec3(netherFogAbsorption(waterViewDepth));
             solidColor.rgb += netherFogScattering(waterViewDepth);
         #elif defined THE_END
-            solidColor.rgb *= vec3(endFogAbsorption(waterViewDepth));
-            solidColor.rgb += endFogScattering(waterViewDepth);
-            if (waterDepth > 0.999999) {
-                solidColor.rgb += endStars(waterWorldDir);
-                #ifdef END_FLASH
-                    solidColor.rgb += endFlashDisc(waterWorldDir, shadowDirection, vec3(300.0));
-                #endif
+            if (waterDepth < 0.999999) {
+                solidColor.rgb = endFogTotal(solidColor.rgb, waterViewDepth);
             }
         #else
             #ifdef SHADOW_AND_SKY
@@ -348,7 +349,7 @@ void main() {
     }
     solidColor.rgb *= vec3(airAbsorption(waterViewDepth));
 
-    #if defined SHADOW_AND_SKY || defined END_FLASH
+    #ifdef SHADOW_AND_SKY
         #ifdef VOLUMETRIC_LIGHT
             if (isEyeInWater < 2) {
                 float basicWeight = 1.0;
@@ -394,7 +395,7 @@ void main() {
                 basicWeight *= stepLength;
                 absorptionBeta *= stepLength * 1.44269502;
                 vec3 rayAbsorption = exp2(-absorptionBeta * (noise + VL_SAMPLES)) * basicWeight * 0.02;
-                #if defined LIGHT_LEAKING_FIX && !defined END_FLASH
+                #ifdef LIGHT_LEAKING_FIX
                     rayAbsorption *= pow(clamp(eyeBrightnessSmooth.y / 240.0 + 1e-4 + float(isEyeInWater == 1), 0.0, 1.0), exp(-0.5 * stepLength));
                 #endif
                 if (isEyeInWater == 1) {
@@ -433,11 +434,7 @@ void main() {
                             }
                         #endif
                     }
-                    #ifdef SHADOW_AND_SKY
-                        singleLight *= sunColor * (1.0 - (1.0 - exp2(-RF_DENSITY * 4.0)) * weatherStrength) * SUNLIGHT_BRIGHTNESS;
-                    #else
-                        singleLight *= SUNLIGHT_BRIGHTNESS * endFlashIntensity * vec3(END_FOG_COLOR_R, END_FOG_COLOR_G, END_FOG_COLOR_B);
-                    #endif
+                    singleLight *= sunColor * (1.0 - (1.0 - exp2(-RF_DENSITY * 4.0)) * weatherStrength) * SUNLIGHT_BRIGHTNESS;
                     #if defined VOLUMETRIC_FOG && defined SHADOW_AND_SKY
                         float sampleVolumetricFogDensity = volumetricFogDensity(samplePos) * volumetricFogScattering;
                         singleLight *= sampleVolumetricFogDensity * 1.0 * fogMiePhase + airScattering;

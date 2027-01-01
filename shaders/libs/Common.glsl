@@ -335,3 +335,20 @@ NoiseGenerator initNoiseGenerator(uvec2 texelIndex, uint frameIndex) {
     uint seed = blockCipherTEA(interleave_32bit(texelIndex), frameIndex).x;
     return NoiseGenerator(seed);
 }
+
+#ifdef THE_END
+mat3 endShadowRotation() {
+    vec3 sunDir = normalize(vec3(END_SUN_DIRECTION_X, END_SUN_DIRECTION_Y, END_SUN_DIRECTION_Z));
+    float shadowLength = length(shadowDirection);
+    vec3 shadowDir = shadowLength > 1e-4 ? shadowDirection / shadowLength : sunDir;
+    vec3 upA = abs(sunDir.y) > 0.99 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    vec3 rightA = normalize(cross(upA, sunDir));
+    vec3 up2A = cross(sunDir, rightA);
+    mat3 basisA = mat3(rightA, up2A, sunDir);
+    vec3 upB = abs(shadowDir.y) > 0.99 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    vec3 rightB = normalize(cross(upB, shadowDir));
+    vec3 up2B = cross(shadowDir, rightB);
+    mat3 basisB = mat3(rightB, up2B, shadowDir);
+    return basisB * transpose(basisA);
+}
+#endif

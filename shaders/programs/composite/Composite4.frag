@@ -21,7 +21,11 @@
 layout(location = 0) out vec4 texBuffer3;
 
 in vec2 texcoord;
+#ifdef THE_END
+const vec3 skyColorUp = vec3(0.0);
+#else
 in vec3 skyColorUp;
+#endif
 
 #include "/settings/CloudSettings.glsl"
 #include "/settings/GlobalSettings.glsl"
@@ -29,6 +33,9 @@ in vec3 skyColorUp;
 #include "/libs/Common.glsl"
 #include "/libs/Atmosphere.glsl"
 #include "/libs/Cloud.glsl"
+#ifdef THE_END
+    #include "/libs/EndSky.glsl"
+#endif
 #include "/libs/GbufferData.glsl"
 #include "/libs/Galaxy.glsl"
 
@@ -50,10 +57,24 @@ void main() {
     vec3 worldPos = mat3(gbufferModelViewInverse) * viewPos;
     float worldDepth = inversesqrt(dot(worldPos, worldPos));
     vec3 worldDir = worldPos * worldDepth;
+#ifndef THE_END
     vec4 intersectionData = planetIntersectionData(gbufferModelViewInverse[3].xyz, worldDir);
+#endif
 
     vec4 solidColor = vec4(texelFetch(colortex3, texel, 0).rgb, 1.0);
 
+#ifdef THE_END
+    if (abs(depth) >= 0.999999) {
+        vec3 endAtmosphere;
+        vec3 endStarTransmittance;
+        vec3 endSky = endPlanetSkyRadiance(worldDir, endAtmosphere, endStarTransmittance);
+        endSky += endStars(worldDir) * endStarTransmittance;
+        endSky += endSunDisc(worldDir, 1000.0) * endStarTransmittance;
+        endSky += endSunColor() * (endSunHalo(worldDir) * 0.35 * endStarTransmittance);
+        solidColor.rgb = endSky;
+    }
+    texBuffer3 = solidColor;
+#else
     float backDepth;
     vec3 backColor;
     vec4 planeCloud = vec4(0.0);
@@ -113,6 +134,7 @@ void main() {
     solidColor.w = transparentDensity;
 
     texBuffer3 = solidColor;
+#endif
 }
 
 /* DRAWBUFFERS:3 */

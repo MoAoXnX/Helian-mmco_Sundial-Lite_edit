@@ -74,7 +74,7 @@ vec3 shadowCoordToWorldPos(vec3 shadowCoord) {
 }
 
 void main() {
-    #if defined SHADOW_AND_SKY || defined END_FLASH
+    #if defined SHADOW_AND_SKY || defined THE_END
         vec4 albedo = textureLod(gtexture, texcoord, 0.0);
         albedo *= color;
         #ifdef COLORWHEEL
